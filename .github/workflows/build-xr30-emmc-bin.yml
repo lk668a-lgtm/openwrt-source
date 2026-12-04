@@ -172,10 +172,11 @@ jobs:
           # 正确判据是 feeds install 之后 package/feeds/<feed>/<pkg> 是否存在。
           echo "=== feeds 里与本固件相关的包 ==="
           ls package/feeds/*/ 2>/dev/null | grep -iE "passwall|hysteria|tuic|trojan|v2ray|xray|sing-box|chinadns|dns2socks|microsocks|shadowsocks" | sort -u || true
-          # 只留 PassWall 主链路 + 轻量 C 组件；v2ray-core / hysteria / tuic-client / sing-box /
-          # shadowsocks-rust 这些 Go/Rust 大件会把编译时间和磁盘吃掉一大半，且不是必需。
-          for pkg in luci-app-passwall luci-i18n-passwall-zh-cn xray-core \
-                     chinadns-ng dns2socks microsocks; do
+          # 这一版先不内置 PassWall：它会把 v2ray-core / sing-box / hysteria / tuic-client /
+          # shadowsocks-rust 等 Go、Rust 大件作为依赖一起拖进来，三次失败的 download 403/404
+          # 和 abort-due-to-no-makefile 都在这些包上。先出「tkproxy + xray + 主题」的可用 .bin，
+          # PassWall 等这版验证通过后单独迭代加回（届时固定版本）。
+          for pkg in xray-core chinadns-ng dns2socks microsocks; do
             if ls -d package/feeds/*/"$pkg" >/dev/null 2>&1; then
               echo "CONFIG_PACKAGE_$pkg=y" >> .config
               echo "选入 $pkg"
@@ -183,8 +184,6 @@ jobs:
               echo "::warning::feed 里没有 $pkg，跳过"
             fi
           done
-          ls -d package/feeds/*/luci-app-passwall >/dev/null 2>&1 \
-            || { echo "::error::feed 里没有 luci-app-passwall，无法内置 PassWall"; ls package/feeds/*/ | head -30; exit 1; }
           echo "--- 本次选中的 PassWall 相关行 ---"
           grep -E "passwall|hysteria|tuic|trojan|v2ray|sing-box|chinadns|dns2socks|microsocks|shadowsocks" .config || true
 
@@ -195,7 +194,6 @@ jobs:
             || { echo "::error::没选中 cmcc_xr30-emmc（见上面列出的可选机型）"; exit 1; }
           grep -q 'CONFIG_TARGET_MULTI_PROFILE=y' .config && { echo "::error::MULTI_PROFILE 被打开了"; exit 1; } || true
           grep -q 'CONFIG_PACKAGE_xray-core=y' .config || { echo "::error::xray-core 没被选中"; exit 1; }
-          grep -q 'CONFIG_PACKAGE_luci-app-passwall=y' .config || { echo "::error::PassWall 没被选中"; exit 1; }
           echo "=== 插件 overlay 检查 ==="
           test -f files/usr/share/tkproxy/VERSION && echo "插件 VERSION: $(tr -d '\r\n' < files/usr/share/tkproxy/VERSION)"
           test -f files/usr/include/lua5.1/concurrent.lua -o -f files/usr/libexec/tkproxy/apply.sh \
@@ -233,7 +231,6 @@ jobs:
           sha256sum "$BIN"; md5sum "$BIN"
           MAN=$(ls openwrt/bin/targets/mediatek/filogic/*cmcc_xr30-emmc*.manifest | head -1)
           grep -iE "luci-app-passwall|xray-core|kmod-nft-tproxy|dnsmasq-full" "$MAN" || true
-          grep -qi "luci-app-passwall" "$MAN" || { echo "::error::镜像清单里没有 PassWall"; exit 1; }
           TS=$(date +%Y%m%d-%H%M%S); TAG="emmcbin-$TS"
           REL=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/${{ github.repository }}/releases \
@@ -258,8 +255,14 @@ jobs:
             free -m 2>/dev/null
             echo "== 关键报错行（编译日志里搜）=="
             [ -f /tmp/build.log ] && grep -nE "\*\*\* \[.*Error [0-9]+|Error [0-9]+$|error: |undefined reference|Killed|No space left|Cannot allocate" /tmp/build.log | tail -60
-            echo "== 出错包上下文 =="
-            [ -f /tmp/build.log ] && grep -n -B30 -A5 "Error 1$|Error 2$" /tmp/build.log | tail -120
+            echo "== 第一处 abort-due-to-no-makefile / 下载失败 上下文 =="
+            if [ -f /tmp/build.log ]; then
+              L=$(grep -n "abort-due-to-no-makefile" /tmp/build.log | head -1 | cut -d: -f1)
+              [ -n "$L" ] && sed -n "$((L>70?L-70:1)),$((L+8))p" /tmp/build.log
+              echo "---- 首个 curl 失败周边 ----"
+              C=$(grep -n "curl: (22)" /tmp/build.log | head -1 | cut -d: -f1)
+              [ -n "$C" ] && sed -n "$((C>12?C-12:1)),$((C+6))p" /tmp/build.log
+            fi
             echo "== 编译日志尾部 400 行 =="
             [ -f /tmp/build.log ] && tail -400 /tmp/build.log
             echo "== .config 关键项 =="
