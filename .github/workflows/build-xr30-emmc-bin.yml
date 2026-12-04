@@ -114,6 +114,20 @@ jobs:
           echo "xray 大小：$SZ（期望 32964732）"
           [ "$SZ" -eq 32964732 ] || { echo "::error::xray 大小异常"; exit 1; }
 
+      - name: 缓存 dl（源码包，重跑不必重新下载 4000+ 个包）
+        uses: actions/cache@v4
+        with:
+          path: openwrt/dl
+          key: dl-emmc-${{ hashFiles('.github/workflows/build-xr30-emmc-bin.yml', 'xr30-build-emmc/**') }}
+          restore-keys: dl-emmc-
+
+      - name: 缓存 ccache（编译中间产物）
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-emmc-${{ github.sha }}
+          restore-keys: ccache-emmc-
+
       - name: 更新 feeds 并安装
         run: |
           cd openwrt
@@ -131,6 +145,7 @@ jobs:
           CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30-emmc=y
           CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30_emmc=y
           CONFIG_TARGET_ROOTFS_SQUASHFS=y
+          CONFIG_CCACHE=y
           CONFIG_TARGET_ROOTFS_PARTSIZE=200
           CONFIG_PACKAGE_luci=y
           CONFIG_PACKAGE_luci-base=y
@@ -193,8 +208,18 @@ jobs:
       - name: 编译固件
         run: |
           cd openwrt
-          make -j$(nproc) V=s 2>&1 | tee /tmp/build.log | tail -100
-          test ${PIPESTATUS[0]} -eq 0 || { echo "::error::编译失败"; grep -iE "error|Error" /tmp/build.log | tail -40; exit 1; }
+          NPROC=$(nproc)
+          echo "并行度: $NPROC 核，磁盘:"; df -h / | tail -1
+          set +e
+          make -j"$NPROC" V=s 2>&1 | tee /tmp/build.log | tail -120
+          rc=${PIPESTATUS[0]}
+          echo "make 退出码: $rc"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::编译失败（make 退出码 $rc）"
+            echo "=== 报错行 ==="
+            grep -nE "\*\*\* \[.*\] Error|Error [0-9]+$|: No such file|undefined reference|Killed" /tmp/build.log | tail -30
+          fi
+          test "$rc" -eq 0
 
       - name: 校验产物并发布
         env:
@@ -238,3 +263,13 @@ jobs:
           curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/${{ github.repository }}/issues \
             --data-binary @/tmp/issue.json | head -c 400
+          # issue 可能被仓库关闭或有权限限制，这里再把日志推到一个独立分支，
+          # raw.githubusercontent.com/<repo>/ci-diag/run-<id>.log 免登录就能看
+          set +e
+          rm -rf /tmp/diagrepo && mkdir -p /tmp/diagrepo && cd /tmp/diagrepo
+          git init -q && git config user.name ci-diag && git config user.email ci@local
+          cp "$D" "run-$GITHUB_RUN_ID.log"
+          git add -A && git commit -qm "diag run $GITHUB_RUN_ID"
+          git push -f "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}.git" \
+            HEAD:refs/heads/ci-diag 2>&1 | tail -3
+          echo "日志地址: https://raw.githubusercontent.com/${{ github.repository }}/ci-diag/run-$GITHUB_RUN_ID.log"
