@@ -151,6 +151,24 @@ jobs:
           CONFIG_PACKAGE_kmod-veth=y
           CONFIG_PACKAGE_xray-core=y
           EOF
+
+          # ---- PassWall 与各类核：按 feeds 里真实存在的包动态写入，避免写死包名导致构建失败 ----
+          HAVE=$(./scripts/feeds list -n 2>/dev/null || true)
+          echo "=== feeds 里与本固件相关的包 ==="
+          echo "$HAVE" | grep -iE "passwall|hysteria|tuic|trojan|v2ray|xray|sing-box|chinadns|dns2socks|microsocks|shadowsocks" || true
+          for pkg in luci-app-passwall luci-i18n-passwall-zh-cn xray-core v2ray-core v2ray-geoview \
+                     trojan-plus hysteria tuic-client sing-box chinadns-ng dns2socks microsocks \
+                     shadowsocks-rust luci-i18n-passwall-zh-cn; do
+            if echo "$HAVE" | grep -qx "$pkg"; then
+              echo "CONFIG_PACKAGE_$pkg=y" >> .config
+            else
+              echo "::warning::feeds 里没有 $pkg，跳过"
+            fi
+          done
+          echo "$HAVE" | grep -qx "luci-app-passwall" || { echo "::error::feeds 里没有 luci-app-passwall，无法内置 PassWall"; exit 1; }
+          echo "--- 本次选中的 PassWall 相关行 ---"
+          grep -E "passwall|hysteria|tuic|trojan|v2ray|sing-box|chinadns|dns2socks|microsocks|shadowsocks" .config || true
+
           make defconfig
           echo "=== 机型断言 ==="
           grep -oE 'CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc[a-z0-9_-]*=y' .config || true
@@ -158,6 +176,7 @@ jobs:
             || { echo "::error::没选中 cmcc_xr30-emmc（见上面列出的可选机型）"; exit 1; }
           grep -q 'CONFIG_TARGET_MULTI_PROFILE=y' .config && { echo "::error::MULTI_PROFILE 被打开了"; exit 1; } || true
           grep -q 'CONFIG_PACKAGE_xray-core=y' .config || { echo "::error::xray-core 没被选中"; exit 1; }
+          grep -q 'CONFIG_PACKAGE_luci-app-passwall=y' .config || { echo "::error::PassWall 没被选中"; exit 1; }
           echo "=== 插件 overlay 检查 ==="
           test -f files/usr/share/tkproxy/VERSION && echo "插件 VERSION: $(tr -d '\r\n' < files/usr/share/tkproxy/VERSION)"
           test -f files/usr/include/lua5.1/concurrent.lua -o -f files/usr/libexec/tkproxy/apply.sh \
@@ -184,7 +203,8 @@ jobs:
           SZ=$(stat -c %s "$BIN"); echo "产物：$BIN（$SZ 字节）"
           sha256sum "$BIN"; md5sum "$BIN"
           MAN=$(ls openwrt/bin/targets/mediatek/filogic/*cmcc_xr30-emmc*.manifest | head -1)
-          grep -iE "xray-core|kmod-nft-tproxy|dnsmasq-full" "$MAN" || true
+          grep -iE "luci-app-passwall|xray-core|kmod-nft-tproxy|dnsmasq-full" "$MAN" || true
+          grep -qi "luci-app-passwall" "$MAN" || { echo "::error::镜像清单里没有 PassWall"; exit 1; }
           TS=$(date +%Y%m%d-%H%M%S); TAG="emmcbin-$TS"
           REL=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/${{ github.repository }}/releases \
