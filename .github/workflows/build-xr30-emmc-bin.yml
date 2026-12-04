@@ -172,9 +172,10 @@ jobs:
           # 正确判据是 feeds install 之后 package/feeds/<feed>/<pkg> 是否存在。
           echo "=== feeds 里与本固件相关的包 ==="
           ls package/feeds/*/ 2>/dev/null | grep -iE "passwall|hysteria|tuic|trojan|v2ray|xray|sing-box|chinadns|dns2socks|microsocks|shadowsocks" | sort -u || true
-          for pkg in luci-app-passwall luci-i18n-passwall-zh-cn xray-core v2ray-core v2ray-geoview \
-                     trojan-plus hysteria tuic-client sing-box chinadns-ng dns2socks microsocks \
-                     shadowsocks-rust; do
+          # 只留 PassWall 主链路 + 轻量 C 组件；v2ray-core / hysteria / tuic-client / sing-box /
+          # shadowsocks-rust 这些 Go/Rust 大件会把编译时间和磁盘吃掉一大半，且不是必需。
+          for pkg in luci-app-passwall luci-i18n-passwall-zh-cn xray-core \
+                     chinadns-ng dns2socks microsocks; do
             if ls -d package/feeds/*/"$pkg" >/dev/null 2>&1; then
               echo "CONFIG_PACKAGE_$pkg=y" >> .config
               echo "选入 $pkg"
@@ -252,8 +253,15 @@ jobs:
           D=/tmp/diag.txt
           {
             echo "run: $GITHUB_RUN_ID  job: $GITHUB_JOB"
-            echo "== 编译日志尾部 =="
-            [ -f /tmp/build.log ] && tail -120 /tmp/build.log
+            echo "== 磁盘/内存 =="
+            df -h / /tmp 2>/dev/null
+            free -m 2>/dev/null
+            echo "== 关键报错行（编译日志里搜）=="
+            [ -f /tmp/build.log ] && grep -nE "\*\*\* \[.*Error [0-9]+|Error [0-9]+$|error: |undefined reference|Killed|No space left|Cannot allocate" /tmp/build.log | tail -60
+            echo "== 出错包上下文 =="
+            [ -f /tmp/build.log ] && grep -n -B30 -A5 "Error 1$|Error 2$" /tmp/build.log | tail -120
+            echo "== 编译日志尾部 400 行 =="
+            [ -f /tmp/build.log ] && tail -400 /tmp/build.log
             echo "== .config 关键项 =="
             [ -f openwrt/.config ] && grep -E "TARGET_DEVICE|passwall|xray|v2ray|sing-box|hysteria|tuic" openwrt/.config | head -40
             echo "== feeds 目录 =="
