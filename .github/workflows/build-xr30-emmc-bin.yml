@@ -152,20 +152,23 @@ jobs:
           CONFIG_PACKAGE_xray-core=y
           EOF
 
-          # ---- PassWall 与各类核：按 feeds 里真实存在的包动态写入，避免写死包名导致构建失败 ----
-          HAVE=$(./scripts/feeds list -n 2>/dev/null || true)
+          # ---- PassWall 与各类核：按 feed 里真实存在的包目录动态写入 ----
+          # 注意：`feeds list -n` 打印的是「feed 名」不是包名（踩过：13 个包全被判不存在）。
+          # 正确判据是 feeds install 之后 package/feeds/<feed>/<pkg> 是否存在。
           echo "=== feeds 里与本固件相关的包 ==="
-          echo "$HAVE" | grep -iE "passwall|hysteria|tuic|trojan|v2ray|xray|sing-box|chinadns|dns2socks|microsocks|shadowsocks" || true
+          ls package/feeds/*/ 2>/dev/null | grep -iE "passwall|hysteria|tuic|trojan|v2ray|xray|sing-box|chinadns|dns2socks|microsocks|shadowsocks" | sort -u || true
           for pkg in luci-app-passwall luci-i18n-passwall-zh-cn xray-core v2ray-core v2ray-geoview \
                      trojan-plus hysteria tuic-client sing-box chinadns-ng dns2socks microsocks \
-                     shadowsocks-rust luci-i18n-passwall-zh-cn; do
-            if echo "$HAVE" | grep -qx "$pkg"; then
+                     shadowsocks-rust; do
+            if ls -d package/feeds/*/"$pkg" >/dev/null 2>&1; then
               echo "CONFIG_PACKAGE_$pkg=y" >> .config
+              echo "选入 $pkg"
             else
-              echo "::warning::feeds 里没有 $pkg，跳过"
+              echo "::warning::feed 里没有 $pkg，跳过"
             fi
           done
-          echo "$HAVE" | grep -qx "luci-app-passwall" || { echo "::error::feeds 里没有 luci-app-passwall，无法内置 PassWall"; exit 1; }
+          ls -d package/feeds/*/luci-app-passwall >/dev/null 2>&1 \
+            || { echo "::error::feed 里没有 luci-app-passwall，无法内置 PassWall"; ls package/feeds/*/ | head -30; exit 1; }
           echo "--- 本次选中的 PassWall 相关行 ---"
           grep -E "passwall|hysteria|tuic|trojan|v2ray|sing-box|chinadns|dns2socks|microsocks|shadowsocks" .config || true
 
@@ -214,3 +217,24 @@ jobs:
           URL=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
             --data-binary @"$BIN" "$UP?name=buer-wrt-xr30-emmc-bin-$TS.bin" | jq -r '.browser_download_url // .message')
           echo "下载地址：$URL"
+
+      - name: 失败自诊断（把关键日志发成 issue，免登录可读）
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          D=/tmp/diag.txt
+          {
+            echo "run: $GITHUB_RUN_ID  job: $GITHUB_JOB"
+            echo "== 编译日志尾部 =="
+            [ -f /tmp/build.log ] && tail -120 /tmp/build.log
+            echo "== .config 关键项 =="
+            [ -f openwrt/.config ] && grep -E "TARGET_DEVICE|passwall|xray|v2ray|sing-box|hysteria|tuic" openwrt/.config | head -40
+            echo "== feeds 目录 =="
+            ls openwrt/package/feeds/*/ 2>/dev/null | head -60
+          } > "$D" 2>&1
+          jq -Rs '{title: ("CI 失败诊断 " + (env.GITHUB_RUN_ID // "")), body: ("```\n" + . + "\n```")}' "$D" > /tmp/issue.json
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/issues \
+            --data-binary @/tmp/issue.json | head -c 400
