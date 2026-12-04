@@ -1,0 +1,521 @@
+run: 47308378404  job: build-emmc-bin
+== 磁盘/内存 ==
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       146G   65G   82G  45% /
+/dev/root       146G   65G   82G  45% /
+               total        used        free      shared  buff/cache   available
+Mem:           15988         910        1702          51       13375       14680
+Swap:           3071           0        3071
+== 关键报错行（编译日志里搜）==
+9540:  422 |                 throw Exception("Cannot allocate memory");
+14733:curl: (22) The requested URL returned error: 403
+14763:curl: (22) The requested URL returned error: 404
+16172:make[4]: *** [GNUmakefile:108: abort-due-to-no-makefile] Error 1
+16183:make[4]: *** [GNUmakefile:108: abort-due-to-no-makefile] Error 1
+35695:make[5]: *** [Makefile:3097: uninstall] Error 1
+35696:make[4]: *** [Makefile:2150: uninstall-recursive] Error 1
+130188:curl: (22) The requested URL returned error: 403
+130208:curl: (22) The requested URL returned error: 404
+131273:##O=#  #                                                                      curl: (22) The requested URL returned error: 404
+131286:#=#=-#  #                                                                     curl: (22) The requested URL returned error: 404
+131330:-#O#- #   #                                                                   curl: (22) The requested URL returned error: 404
+131412:-=#=#   #   #                                                                 curl: (22) The requested URL returned error: 404
+131429:make[3]: *** [Makefile:111: /home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/target-aarch64_cortex-a53_musl/host/rustc-1.96.0-src/.built] Error 1
+131433:make[2]: *** [package/Makefile:186: package/feeds/packages/rust/host/compile] Error 1
+137469:make[1]: *** [package/Makefile:182: /home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/target-aarch64_cortex-a53_musl/stamp/.package_compile] Error 2
+137471:make: *** [/home/runner/work/openwrt-source/openwrt-source/openwrt/include/toplevel.mk:233: world] Error 2
+== 出错包上下文 ==
+== 编译日志尾部 400 行 ==
+cmd/cgo/internal/test/issue9400
+cmd/cgo/internal/testnocgo
+cmd/internal/archive
+debug/gosym
+debug/plan9obj
+cmd/internal/buildid
+cmd/cgo/internal/cgotest
+internal/sysinfo
+runtime/trace
+cmd/buildid
+testing
+cmd/internal/objfile
+cmd/internal/cov/covcmd
+runtime/metrics
+cmd/compile/internal/base
+cmd/addr2line
+math/big
+internal/lazyregexp
+cmd/compile/internal/abt
+weak
+unique
+cmd/cgo/internal/test
+cmd/cgo/internal/testtls
+net/netip
+cmd/compile/internal/bitvec
+html
+go/doc
+internal/goroot
+cmd/compile/internal/test
+internal/coverage/slicereader
+internal/coverage/uleb128
+internal/coverage/stringtab
+go/constant
+internal/coverage/decodecounter
+internal/coverage/decodemeta
+go/build
+internal/coverage/pods
+cmd/compile/internal/types
+cmd/compile/internal/syntax
+net/url
+internal/exportdata
+cmd/compile/internal/logopt
+cmd/compile/internal/ir
+cmd/compile/internal/typebits
+internal/pkgbits
+cmd/internal/cov
+cmd/internal/pkgpattern
+internal/coverage/calloc
+internal/coverage/cmerge
+internal/coverage/slicewriter
+internal/coverage/cformat
+internal/coverage/encodecounter
+cmd/compile/internal/types2
+internal/coverage/encodemeta
+cmd/internal/browser
+cmd/vendor/golang.org/x/tools/cover
+cmd/covdata
+text/template/parse
+text/template
+cmd/dist
+html/template
+cmd/compile/internal/abi
+cmd/compile/internal/objw
+cmd/compile/internal/typecheck
+cmd/compile/internal/rttype
+cmd/compile/internal/staticdata
+cmd/compile/internal/deadlocals
+cmd/cover
+cmd/compile/internal/compare
+cmd/compile/internal/pgoir
+cmd/compile/internal/coverage
+cmd/compile/internal/inline/inlheur
+cmd/compile/internal/reflectdata
+cmd/compile/internal/escape
+cmd/compile/internal/loopvar
+cmd/compile/internal/importer
+cmd/compile/internal/inline
+cmd/compile/internal/ssa
+cmd/compile/internal/rangefunc
+cmd/compile/internal/devirtualize
+cmd/compile/internal/staticinit
+cmd/compile/internal/inline/interleaved
+os/user
+archive/zip
+cmd/vendor/golang.org/x/mod/semver
+archive/tar
+cmd/doc
+internal/diff
+cmd/distpack
+cmd/fix
+cmd/go/internal/str
+cmd/go/internal/fsys
+cmd/internal/par
+cmd/internal/pathcache
+internal/cfg
+os/signal
+cmd/go/internal/cacheprog
+cmd/go/internal/lockedfile/internal/filelock
+cmd/go/internal/cfg
+cmd/go/internal/mmap
+cmd/go/internal/lockedfile
+cmd/vendor/golang.org/x/mod/internal/lazyregexp
+cmd/vendor/golang.org/x/mod/module
+cmd/go/internal/base
+container/list
+crypto/rand
+cmd/vendor/golang.org/x/mod/modfile
+crypto/aes
+crypto/des
+crypto/internal/fips140/nistec/fiat
+cmd/go/internal/cache
+crypto/internal/fips140/edwards25519/field
+cmd/go/internal/gover
+crypto/internal/boring/bbig
+crypto/internal/fips140/bigmod
+crypto/sha512
+encoding/asn1
+vendor/golang.org/x/crypto/cryptobyte/asn1
+crypto/internal/fips140/edwards25519
+vendor/golang.org/x/crypto/cryptobyte
+crypto/internal/fips140/nistec
+crypto/internal/fips140/ed25519
+crypto/ed25519
+crypto/internal/fips140/hkdf
+crypto/internal/fips140/mlkem
+crypto/internal/fips140/tls12
+crypto/internal/fips140/tls13
+vendor/golang.org/x/crypto/internal/alias
+vendor/golang.org/x/crypto/chacha20
+vendor/golang.org/x/crypto/internal/poly1305
+vendor/golang.org/x/sys/cpu
+crypto/md5
+vendor/golang.org/x/crypto/chacha20poly1305
+crypto/rc4
+crypto/internal/fips140/rsa
+crypto/sha1
+crypto/tls/internal/fips140tls
+crypto/rsa
+crypto/internal/fips140/ecdh
+crypto/elliptic
+crypto/ecdh
+crypto/internal/fips140/ecdsa
+crypto/internal/hpke
+crypto/dsa
+crypto/x509/pkix
+encoding/pem
+crypto/ecdsa
+vendor/golang.org/x/net/dns/dnsmessage
+internal/nettrace
+internal/singleflight
+vendor/golang.org/x/text/transform
+vendor/golang.org/x/text/unicode/bidi
+vendor/golang.org/x/text/unicode/norm
+net
+vendor/golang.org/x/text/secure/bidirule
+vendor/golang.org/x/net/http2/hpack
+mime
+vendor/golang.org/x/net/idna
+mime/quotedprintable
+net/http/internal
+net/http/internal/ascii
+encoding/xml
+internal/trace/traceviewer/format
+cmd/go/internal/trace
+cmd/go/internal/search
+cmd/internal/robustio
+cmd/vendor/golang.org/x/mod/sumdb/note
+cmd/vendor/golang.org/x/mod/sumdb/tlog
+cmd/vendor/golang.org/x/mod/sumdb/dirhash
+cmd/vendor/golang.org/x/mod/zip
+cmd/go/internal/imports
+crypto/x509
+net/textproto
+vendor/golang.org/x/net/http/httpproxy
+cmd/go/internal/modindex
+vendor/golang.org/x/net/http/httpguts
+mime/multipart
+cmd/go/internal/mvs
+internal/lazytemplate
+cmd/vendor/golang.org/x/sync/errgroup
+cmd/vendor/golang.org/x/telemetry/internal/crashmonitor
+cmd/vendor/golang.org/x/telemetry/internal/config
+cmd/vendor/golang.org/x/telemetry/internal/configstore
+cmd/go/internal/doc
+crypto/tls
+cmd/go/internal/help
+cmd/vendor/golang.org/x/sync/semaphore
+cmd/vendor/golang.org/x/sys/unix
+cmd/go/internal/cmdflag
+cmd/internal/test2json
+debug/buildinfo
+cmd/go/internal/version
+cmd/go/internal/test/internal/genflags
+internal/txtar
+cmd/internal/script
+internal/testenv
+net/http/internal/testcert
+cmd/gofmt
+cmd/vendor/golang.org/x/arch/arm/armasm
+net/http/httptrace
+cmd/vendor/golang.org/x/arch/arm64/arm64asm
+net/http
+cmd/vendor/golang.org/x/arch/loong64/loong64asm
+cmd/vendor/golang.org/x/arch/ppc64/ppc64asm
+cmd/vendor/golang.org/x/arch/riscv64/riscv64asm
+cmd/vendor/golang.org/x/arch/s390x/s390xasm
+cmd/vendor/golang.org/x/arch/x86/x86asm
+cmd/internal/osinfo
+cmd/internal/script/scripttest
+cmd/link/internal/dwtest
+cmd/nm
+cmd/internal/disasm
+cmd/objdump
+cmd/pack
+cmd/go/internal/web/intercept
+cmd/vendor/golang.org/x/mod/sumdb
+cmd/go/internal/auth
+cmd/vendor/golang.org/x/telemetry/internal/upload
+net/http/cgi
+cmd/go/internal/web
+cmd/vendor/golang.org/x/telemetry
+cmd/go/internal/modfetch/codehost
+cmd/go/internal/vcs
+cmd/internal/telemetry
+cmd/go/internal/telemetrycmd
+net/http/httputil
+net/http/httptest
+embed
+cmd/go/internal/vcweb
+cmd/go/internal/modfetch
+cmd/go/internal/modinfo
+cmd/vendor/github.com/google/pprof/internal/elfexec
+cmd/vendor/github.com/google/pprof/profile
+cmd/go/internal/vcweb/vcstest
+cmd/vendor/github.com/ianlancetaylor/demangle
+cmd/go/internal/fips140
+cmd/go/internal/modload
+cmd/vendor/github.com/google/pprof/internal/plugin
+cmd/vendor/github.com/google/pprof/internal/measurement
+cmd/vendor/github.com/google/pprof/internal/graph
+cmd/vendor/github.com/google/pprof/internal/report
+cmd/vendor/github.com/google/pprof/internal/symbolz
+cmd/vendor/github.com/google/pprof/internal/transport
+cmd/vendor/github.com/google/pprof/third_party/svgpan
+cmd/vendor/golang.org/x/term
+cmd/test2json
+cmd/vendor/github.com/google/pprof/internal/binutils
+cmd/vendor/github.com/google/pprof/internal/symbolizer
+cmd/go/internal/load
+cmd/vendor/github.com/google/pprof/internal/driver
+cmd/go/internal/telemetrystats
+internal/trace/event
+internal/trace/event/go122
+internal/trace/version
+internal/trace/internal/oldtrace
+internal/trace
+cmd/vendor/github.com/google/pprof/driver
+cmd/pprof
+cmd/go/internal/work
+cmd/go/internal/fmtcmd
+internal/trace/raw
+internal/trace/traceviewer
+net/http/pprof
+cmd/trace
+cmd/compile/internal/liveness
+cmd/vendor/golang.org/x/text/internal/tag
+cmd/go/internal/envcmd
+cmd/go/internal/clean
+cmd/compile/internal/ssagen
+cmd/go/internal/bug
+cmd/go/internal/fix
+cmd/go/internal/generate
+cmd/go/internal/list
+cmd/go/internal/run
+cmd/go/internal/test
+cmd/go/internal/toolchain
+cmd/go/internal/tool
+cmd/go/internal/modcmd
+cmd/go/internal/modget
+cmd/go/internal/vet
+cmd/go/internal/workcmd
+cmd/vendor/golang.org/x/text/internal/language
+cmd/go
+cmd/vendor/golang.org/x/text/internal/language/compact
+cmd/vendor/golang.org/x/text/language
+cmd/vendor/golang.org/x/text/internal
+cmd/vendor/golang.org/x/text/transform
+cmd/vendor/golang.org/x/text/unicode/norm
+cmd/vendor/golang.org/x/telemetry/counter/countertest
+cmd/compile/internal/amd64
+cmd/compile/internal/arm
+cmd/compile/internal/arm64
+cmd/compile/internal/dwarfgen
+cmd/compile/internal/walk
+cmd/compile/internal/loong64
+cmd/compile/internal/mips
+cmd/compile/internal/noder
+cmd/compile/internal/mips64
+cmd/compile/internal/ppc64
+cmd/compile/internal/riscv64
+cmd/compile/internal/s390x
+cmd/compile/internal/wasm
+cmd/compile/internal/x86
+cmd/vendor/golang.org/x/text/cases
+go/types
+cmd/vendor/rsc.io/markdown
+encoding/gob
+cmd/compile/internal/pkginit
+cmd/vendor/golang.org/x/build/relnote
+cmd/compile/internal/gc
+cmd/vendor/golang.org/x/tools/go/ast/inspector
+cmd/vendor/golang.org/x/tools/go/cfg
+cmd/vendor/golang.org/x/tools/internal/stdlib
+cmd/vendor/golang.org/x/tools/internal/bisect
+cmd/vendor/golang.org/x/tools/internal/aliases
+cmd/vendor/golang.org/x/tools/internal/versions
+go/internal/gccgoimporter
+cmd/vendor/golang.org/x/tools/go/analysis
+go/internal/gcimporter
+cmd/vendor/golang.org/x/tools/internal/typeparams
+cmd/vendor/golang.org/x/tools/go/analysis/internal/analysisflags
+cmd/vendor/golang.org/x/tools/go/analysis/passes/inspect
+cmd/vendor/golang.org/x/tools/internal/analysisinternal
+cmd/vendor/golang.org/x/tools/go/types/typeutil
+cmd/vendor/golang.org/x/tools/go/analysis/passes/composite
+cmd/vendor/golang.org/x/tools/go/analysis/passes/structtag
+cmd/vendor/golang.org/x/tools/go/analysis/passes/internal/analysisutil
+go/internal/srcimporter
+cmd/vendor/golang.org/x/tools/go/analysis/passes/ctrlflow
+cmd/vendor/golang.org/x/tools/internal/typesinternal
+cmd/vendor/golang.org/x/tools/go/analysis/passes/appends
+cmd/vendor/golang.org/x/tools/go/analysis/passes/asmdecl
+cmd/vendor/golang.org/x/tools/go/analysis/passes/assign
+cmd/vendor/golang.org/x/tools/go/analysis/passes/atomic
+cmd/vendor/golang.org/x/tools/go/analysis/passes/bools
+cmd/vendor/golang.org/x/tools/go/analysis/passes/buildtag
+cmd/vendor/golang.org/x/tools/go/analysis/passes/cgocall
+cmd/vendor/golang.org/x/tools/go/analysis/passes/copylock
+cmd/vendor/golang.org/x/tools/go/analysis/passes/defers
+cmd/vendor/golang.org/x/tools/go/analysis/passes/directive
+cmd/vendor/golang.org/x/tools/go/analysis/passes/errorsas
+cmd/vendor/golang.org/x/tools/go/analysis/passes/framepointer
+cmd/vendor/golang.org/x/tools/go/analysis/passes/httpresponse
+cmd/vendor/golang.org/x/tools/go/analysis/passes/ifaceassert
+cmd/vendor/golang.org/x/tools/go/analysis/passes/loopclosure
+cmd/vendor/golang.org/x/tools/go/analysis/passes/lostcancel
+cmd/vendor/golang.org/x/tools/go/analysis/passes/nilfunc
+cmd/vendor/golang.org/x/tools/go/analysis/passes/printf
+cmd/vendor/golang.org/x/tools/go/analysis/passes/shift
+cmd/vendor/golang.org/x/tools/go/analysis/passes/sigchanyzer
+cmd/vendor/golang.org/x/tools/go/analysis/passes/slog
+cmd/vendor/golang.org/x/tools/go/analysis/passes/stdmethods
+cmd/vendor/golang.org/x/tools/go/analysis/passes/stdversion
+cmd/vendor/golang.org/x/tools/go/analysis/passes/stringintconv
+cmd/vendor/golang.org/x/tools/go/analysis/passes/testinggoroutine
+cmd/vendor/golang.org/x/tools/go/analysis/passes/tests
+cmd/vendor/golang.org/x/tools/go/analysis/passes/timeformat
+cmd/vendor/golang.org/x/tools/go/analysis/passes/unmarshal
+cmd/vendor/golang.org/x/tools/go/analysis/passes/unreachable
+cmd/vendor/golang.org/x/tools/go/analysis/passes/unsafeptr
+cmd/vendor/golang.org/x/tools/go/analysis/passes/unusedresult
+go/importer
+cmd/vendor/golang.org/x/tools/go/types/objectpath
+cmd/vendor/golang.org/x/tools/internal/facts
+cmd/vendor/golang.org/x/tools/go/analysis/unitchecker
+cmd/vet
+touch /home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/.built
+rm -f "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/bin/go-strip-helper"
+rm -rf "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/openwrt"
+rm -rf "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap"
+install -d -m0755 "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap"
+cp -fpR "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/api" "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/"
+install -m0644 -p "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/go.env" "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/"
+install -m0644 -p "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/VERSION" "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/"
+for file in CONTRIBUTING.md LICENSE PATENTS README.md SECURITY.md; do if [ -f "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/$file" ]; then install -m0644 -p "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/$file" "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/" ; fi ; done
+install -d -m0755 "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/bin"
+install -m0755 -p "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/bin"/* "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/bin/"
+if [ -d "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/pkg/linux_amd64" ]; then install -d -m0755 "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/pkg" ; cp -fpR "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/pkg/linux_amd64" "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/pkg/" ; fi
+install -d -m0755 "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/pkg/tool/linux_amd64"
+install -m0755 -p "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/pkg/tool/linux_amd64"/* "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/pkg/tool/linux_amd64/"
+install -d -m0755 "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap"
+install -d -m0755 "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/src"; cd "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/src" && find . ! -type d -a \( ! -name '*.bat' -a ! -name '*.rc' \) -print0 | cpio --make-directories --null --pass-through --unconditional "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/src/"
+220381 blocks
+if [ -d "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/pkg/include" ]; then install -d -m0755 "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/pkg" ; cp -fpR "/home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/pkg/include" "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/pkg/" ; fi
+rm -rf "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/pkg/linux/amd64"
+install -d -m0755 "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/bin"
+install -m0755 ../go-strip-helper "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/bin"
+install -d -m0755 "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/openwrt"
+install -m0755 ../go-gcc-helper "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/openwrt"
+ln -sf go-gcc-helper "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/openwrt/gcc"
+ln -sf go-gcc-helper "/home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/lib/go-bootstrap/openwrt/g++"
+mkdir -p /home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/stamp
+touch /home/runner/work/openwrt-source/openwrt-source/openwrt/build_dir/hostpkg/go-1.24.13/.built
+touch /home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/hostpkg/stamp/.golang-bootstrap_installed 
+make[3]: Leaving directory '/home/runner/work/openwrt-source/openwrt-source/openwrt/feeds/packages/lang/golang/golang-bootstrap'
+time: package/feeds/packages/golang-bootstrap/host-compile#1277.30#193.57#532.56
+make[2]: Leaving directory '/home/runner/work/openwrt-source/openwrt-source/openwrt'
+make[1]: *** [package/Makefile:182: /home/runner/work/openwrt-source/openwrt-source/openwrt/staging_dir/target-aarch64_cortex-a53_musl/stamp/.package_compile] Error 2
+make[1]: Leaving directory '/home/runner/work/openwrt-source/openwrt-source/openwrt'
+make: *** [/home/runner/work/openwrt-source/openwrt-source/openwrt/include/toplevel.mk:233: world] Error 2
+== .config 关键项 ==
+CONFIG_PACKAGE_luci-app-passwall=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Haproxy=y
+# CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Hysteria is not set
+# CONFIG_PACKAGE_luci-app-passwall_INCLUDE_NaiveProxy is not set
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Client=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Server=y
+# CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadow_TLS is not set
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Simple_Obfs=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_SingBox=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_SmartDNS=y
+# CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Geodata is not set
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Geoview=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_V2ray_Plugin=y
+CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=y
+# CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray_Plugin is not set
+# CONFIG_PACKAGE_luci-app-v2raya is not set
+CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=y
+# CONFIG_PACKAGE_v2ray-geoip is not set
+# CONFIG_PACKAGE_v2ray-geosite is not set
+# CONFIG_PACKAGE_v2ray-geosite-ir is not set
+CONFIG_PACKAGE_sing-box=y
+# CONFIG_PACKAGE_sing-box-tiny is not set
+# CONFIG_PACKAGE_tuic-client is not set
+# CONFIG_PACKAGE_tuic-server is not set
+CONFIG_PACKAGE_v2ray-plugin=y
+# CONFIG_PACKAGE_v2raya is not set
+# CONFIG_PACKAGE_xray-plugin is not set
+# CONFIG_PACKAGE_hysteria is not set
+# CONFIG_PACKAGE_v2ray-core is not set
+CONFIG_PACKAGE_xray-core=y
+# CONFIG_PACKAGE_xray-example is not set
+== feeds 目录 ==
+openwrt/package/feeds/luci/:
+csstidy
+luci
+luci-app-3cat
+luci-app-3ginfo-lite
+luci-app-acl
+luci-app-acme
+luci-app-adblock
+luci-app-adblock-fast
+luci-app-adguardhome
+luci-app-advanced-reboot
+luci-app-airplay2
+luci-app-amule
+luci-app-antiblock
+luci-app-apinger
+luci-app-appfilter
+luci-app-aria2
+luci-app-arpbind
+luci-app-attendedsysupgrade
+luci-app-autoreboot
+luci-app-babeld
+luci-app-banip
+luci-app-bcp38
+luci-app-bitsrunlogin-go
+luci-app-bmx7
+luci-app-cd8021x
+luci-app-chrony
+luci-app-cifs-mount
+luci-app-clamav
+luci-app-cloudflared
+luci-app-commands
+luci-app-coovachilli
+luci-app-cpufreq
+luci-app-cpulimit
+luci-app-crowdsec-firewall-bouncer
+luci-app-csshnpd
+luci-app-dae
+luci-app-daed
+luci-app-dawn
+luci-app-dcwapd
+luci-app-ddns
+luci-app-ddns-go
+luci-app-diskman
+luci-app-docker
+luci-app-dockerman
+luci-app-dufs
+luci-app-dump1090
+luci-app-email
+luci-app-eoip
+luci-app-eqos
+luci-app-example
+luci-app-filebrowser
+luci-app-filebrowser-go
+luci-app-filemanager
+luci-app-firewall
+luci-app-frpc
+luci-app-frps
+luci-app-fwknopd
+luci-app-gost
+luci-app-hd-idle
