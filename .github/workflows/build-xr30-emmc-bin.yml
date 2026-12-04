@@ -1,0 +1,196 @@
+name: BUER-WRT XR30 eMMC 算力版 (BIN 源码编译)
+
+# 为什么是源码编译而不是 ImageBuilder：
+#   24.10.3 的 ImageBuilder 里 CMCC 只有 cmcc_rax3000m 一个设备，产物只有 sysupgrade.itb，
+#   没有 eMMC 版的 .bin（已用官方 ImageBuilder 的 filogic.mk 核实）。
+#   eMMC 版要 sysupgrade.bin（sysupgrade-tar，f2fs/ext4 分区启动），只能源码编译。
+#
+# 内容与 build-xr30-passwall 的 itb 版对齐：tkproxy（最新 ipk，取 xr30-build/pkgs 里版本最高的）
+# + Xray-core 26.11.9（官方静态二进制，注入 rootfs overlay）+ Argon 主题（插件自带）+ 品牌文件。
+#
+# 基线锁定 immortalwrt@0c4cd0f9920a（与实机 r38135 同一提交），避免版本漂移。
+# 耗时约 1.5–3 小时（带 dl/ 缓存会快很多）。
+#
+# 只在自己文件、设备定义、内置插件包变动时自动跑。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [buer-wrt]
+    paths:
+      - '.github/workflows/build-xr30-emmc-bin.yml'
+      - 'xr30-build-emmc/**'
+      - 'xr30-build/pkgs/**'
+      - 'files/**'
+      - 'package/luci-app-buerwrt-ads/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: buer-wrt-emmc-bin-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REPO_URL: https://github.com/immortalwrt/immortalwrt
+  REPO_COMMIT: 0c4cd0f9920a420a2ac95b49c1b62130769c08ae
+  TZ: Asia/Shanghai
+
+jobs:
+  build-emmc-bin:
+    runs-on: ubuntu-22.04
+    name: source-build-emmc-bin
+    steps:
+      - name: 检出构建仓
+        uses: actions/checkout@v4
+
+      - name: 安装编译依赖
+        run: |
+          sudo rm -rf /etc/apt/sources.list.d/* /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ack antlr3 asciidoc autoconf automake autopoint binutils bison \
+            build-essential bzip2 ccache cmake cpio curl device-tree-compiler fastjar flex gawk gettext \
+            gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 libelf-dev \
+            libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses5-dev libssl-dev \
+            libtool lrzsz mkisofs msmtp nano ninja-build p7zip-full patch pkgconf python3 python3-pip \
+            python3-ply python3-docutils python3-pyelftools qemu-utils re2c rsync scons squashfs-tools \
+            subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev
+
+      - name: 拉取 immortalwrt 源码（锁定提交）
+        run: |
+          set -e
+          git init openwrt
+          cd openwrt
+          git remote add origin $REPO_URL
+          if git fetch --depth 1 origin $REPO_COMMIT; then
+            git checkout FETCH_HEAD
+          else
+            echo "按 SHA 拉取失败，退回 blobless 全量索引"
+            rm -rf .git && cd .. && rm -rf openwrt
+            git clone --filter=blob:none --no-checkout $REPO_URL openwrt
+            cd openwrt && git checkout $REPO_COMMIT
+          fi
+          echo "实际提交：$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$REPO_COMMIT" || { echo "::error::提交号不一致"; exit 1; }
+
+      - name: 注入 XR30 eMMC 设备定义
+        run: |
+          set -e
+          cp xr30-build-emmc/dts/*.dts* openwrt/target/linux/mediatek/dts/
+          ls -l openwrt/target/linux/mediatek/dts/mt7981b-cmcc-xr30*
+          python3 xr30-build-emmc/patch_device_emmc.py openwrt
+          grep -n -A12 "Device/cmcc_xr30-emmc" openwrt/target/linux/mediatek/image/filogic.mk
+
+      - name: 放入品牌文件 + 插件 ipk 内容 + Xray 二进制
+        run: |
+          set -e
+          mkdir -p openwrt/files
+          cp -rv files/* openwrt/files/ || true
+          cp -rv package/luci-app-buerwrt-ads openwrt/package/ || true
+          # 插件不走进源码树编译（树里的是旧版），直接铺最新 ipk 的文件树到 rootfs overlay
+          IPK=$(ls -1 xr30-build/pkgs/luci-app-tkproxy_*.ipk | sort -V | tail -1)
+          echo "内置插件包：$IPK"
+          sha256sum "$IPK"
+          rm -rf /tmp/ipkx && mkdir -p /tmp/ipkx && cd /tmp/ipkx
+          if tar tzf "$GITHUB_WORKSPACE/$IPK" >/dev/null 2>&1; then
+            echo "ipk 格式: tar.gz"; tar xzf "$GITHUB_WORKSPACE/$IPK"
+          else
+            echo "ipk 格式: ar"; ar x "$GITHUB_WORKSPACE/$IPK"
+          fi
+          tar xzf data.tar.gz -C "$GITHUB_WORKSPACE/openwrt/files"
+          VER=$(tr -d '\r\n' < "$GITHUB_WORKSPACE/openwrt/files/usr/share/tkproxy/VERSION")
+          echo "插件版本：$VER"
+          [ -n "$VER" ] || { echo "::error::插件 VERSION 为空"; exit 1; }
+          # Xray-core 26.11.9（官方静态二进制）也铺进 overlay，保证版本与 itb 版一致
+          cd /tmp
+          curl -sSL --retry 3 --max-time 300 -o xray.zip \
+            https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-arm64-v8a.zip
+          echo "64ed6858982a7f5eb85d88b811089063bd4f17561f4c8f44e0f1dc8e6f6430be  xray.zip" | sha256sum -c - \
+            || { echo "::error::xray zip sha256 不匹配"; exit 1; }
+          unzip -o -q xray.zip xray -d xray-extract
+          mkdir -p "$GITHUB_WORKSPACE/openwrt/files/usr/bin"
+          install -m 0755 xray-extract/xray "$GITHUB_WORKSPACE/openwrt/files/usr/bin/xray"
+          SZ=$(stat -c %s "$GITHUB_WORKSPACE/openwrt/files/usr/bin/xray")
+          echo "xray 大小：$SZ（期望 32964732）"
+          [ "$SZ" -eq 32964732 ] || { echo "::error::xray 大小异常"; exit 1; }
+
+      - name: 更新 feeds 并安装
+        run: |
+          cd openwrt
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: 生成 .config
+        run: |
+          set -e
+          cd openwrt
+          cat > .config <<'EOF'
+          CONFIG_TARGET_mediatek=y
+          CONFIG_TARGET_mediatek_filogic=y
+          # 设备符号里带 '-' 的，Kconfig 可能写成 '-' 或 '_'，两种都写，下面正则断言其一命中
+          CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30-emmc=y
+          CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30_emmc=y
+          CONFIG_TARGET_ROOTFS_SQUASHFS=y
+          CONFIG_TARGET_ROOTFS_PARTSIZE=200
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_luci-base=y
+          CONFIG_PACKAGE_luci-compat=y
+          CONFIG_PACKAGE_luci-lua-runtime=y
+          CONFIG_PACKAGE_libuci-lua=y
+          CONFIG_PACKAGE_jsonfilter=y
+          CONFIG_PACKAGE_ucode-mod-math=y
+          CONFIG_PACKAGE_curl=y
+          CONFIG_PACKAGE_ca-bundle=y
+          CONFIG_PACKAGE_ip-full=y
+          CONFIG_PACKAGE_nftables=y
+          CONFIG_PACKAGE_dnsmasq-full=y
+          CONFIG_PACKAGE_firewall4=y
+          CONFIG_PACKAGE_kmod-nft-tproxy=y
+          CONFIG_PACKAGE_kmod-nft-socket=y
+          CONFIG_PACKAGE_kmod-nf-tproxy=y
+          CONFIG_PACKAGE_kmod-veth=y
+          CONFIG_PACKAGE_xray-core=y
+          EOF
+          make defconfig
+          echo "=== 机型断言 ==="
+          grep -oE 'CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc[a-z0-9_-]*=y' .config || true
+          grep -qE 'CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_xr30[-_]emmc=y' .config \
+            || { echo "::error::没选中 cmcc_xr30-emmc（见上面列出的可选机型）"; exit 1; }
+          grep -q 'CONFIG_TARGET_MULTI_PROFILE=y' .config && { echo "::error::MULTI_PROFILE 被打开了"; exit 1; } || true
+          grep -q 'CONFIG_PACKAGE_xray-core=y' .config || { echo "::error::xray-core 没被选中"; exit 1; }
+          echo "=== 插件 overlay 检查 ==="
+          test -f files/usr/share/tkproxy/VERSION && echo "插件 VERSION: $(tr -d '\r\n' < files/usr/share/tkproxy/VERSION)"
+          test -f files/usr/include/lua5.1/concurrent.lua -o -f files/usr/libexec/tkproxy/apply.sh \
+            || { echo "::error::插件文件树没铺好"; ls files/usr/libexec/tkproxy | head; exit 1; }
+
+      - name: 下载依赖包（编译）
+        run: |
+          cd openwrt
+          make download -j8 V=s || make download -j1 V=s
+
+      - name: 编译固件
+        run: |
+          cd openwrt
+          make -j$(nproc) V=s 2>&1 | tee /tmp/build.log | tail -100
+          test ${PIPESTATUS[0]} -eq 0 || { echo "::error::编译失败"; grep -iE "error|Error" /tmp/build.log | tail -40; exit 1; }
+
+      - name: 校验产物并发布
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          BIN=$(ls openwrt/bin/targets/mediatek/filogic/*cmcc_xr30-emmc*squashfs-sysupgrade.bin | head -1)
+          [ -n "$BIN" ] || { echo "::error::没有产出 cmcc_xr30-emmc 的 sysupgrade.bin"; ls -l openwrt/bin/targets/mediatek/filogic/; exit 1; }
+          SZ=$(stat -c %s "$BIN"); echo "产物：$BIN（$SZ 字节）"
+          sha256sum "$BIN"; md5sum "$BIN"
+          MAN=$(ls openwrt/bin/targets/mediatek/filogic/*cmcc_xr30-emmc*.manifest | head -1)
+          grep -iE "xray-core|kmod-nft-tproxy|dnsmasq-full" "$MAN" || true
+          TS=$(date +%Y%m%d-%H%M%S); TAG="emmcbin-$TS"
+          REL=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/releases \
+            -d "{\"tag_name\":\"$TAG\",\"name\":\"BUER-WRT XR30 eMMC 算力版 (BIN) $TS\",\"body\":\"源码编译；设备 cmcc_xr30-emmc；插件 $(tr -d '\r\n' < openwrt/files/usr/share/tkproxy/VERSION)；Xray 26.11.9；sha=${{ github.sha }}；大小 $SZ\"}")
+          UP=$(echo "$REL" | jq -r .upload_url | sed 's/{?name,label}//')
+          case "$UP" in http*) ;; *) echo "::error::建 release 失败：$(echo "$REL" | jq -r .message)"; exit 1 ;; esac
+          URL=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+            --data-binary @"$BIN" "$UP?name=buer-wrt-xr30-emmc-bin-$TS.bin" | jq -r '.browser_download_url // .message')
+          echo "下载地址：$URL"
